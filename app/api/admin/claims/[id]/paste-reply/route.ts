@@ -15,17 +15,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { from, subject, body } = await req.json() as { from: string; subject: string; body: string };
   const cls = await classifyReply({ from, subject, body });
 
-  const codeMap: Record<string, string> = {
-    acknowledged: "airline.replied",
-    info_requested: "airline.info_requested",
-    denied: "airline.denied",
-    settlement_offered: "settlement.offered",
-    auto_reply: "airline.replied",
-    unrelated: "airline.replied",
+  const codeMap: Record<string, { code: string; stageIndex: number }> = {
+    acknowledged:      { code: "airline.replied",        stageIndex: 9 },
+    info_requested:    { code: "airline.info_requested", stageIndex: 9 },
+    denied:            { code: "airline.denied",         stageIndex: 9 },
+    settlement_offered:{ code: "settlement.offered",     stageIndex: 11 },
+    auto_reply:        { code: "airline.replied",        stageIndex: 9 },
+    unrelated:         { code: "airline.replied",        stageIndex: 9 },
   };
-  const code = codeMap[cls.intent];
+  const { code, stageIndex } = codeMap[cls.intent];
   await db.insert(claimEvents).values({ claimId: id, code, actor: "airline", labelHe: cls.summary_he, labelEn: subject, metadata: { manual: true, classification: cls, from, subject } });
   if (cls.requires_lawyer) await db.insert(opsInbox).values({ claimId: id, kind: code, payload: { from, subject, body, cls } });
-  await db.update(claims).set({ currentState: code }).where(eq(claims.id, id));
+  await db.update(claims).set({ currentState: code, currentStageIndex: stageIndex }).where(eq(claims.id, id));
   return NextResponse.json({ ok: true, code, classification: cls });
 }

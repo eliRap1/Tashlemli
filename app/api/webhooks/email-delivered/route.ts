@@ -6,6 +6,8 @@ import { eq, sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
 
+// TODO(audit): Unauthenticated webhook — anyone can forge delivery events to advance claim state.
+// Verify the Resend webhook signature (svix/HMAC) before processing.
 export async function POST(req: Request) {
   const evt = await req.json() as { type?: string; data?: { message_id?: string; tags?: any; smtp?: { remote_host?: string; remote_ip?: string } } };
   if (evt.type !== "email.delivered") return NextResponse.json({ ok: true });

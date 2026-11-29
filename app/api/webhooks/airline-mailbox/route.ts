@@ -12,6 +12,10 @@ import { classifyReply } from "@/services/inbound/classifier";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// TODO(audit): This webhook has no authentication. Any caller can POST a forged airline reply
+// and transition claim state. Add Resend inbound-signing verification using a shared secret
+// (e.g. RESEND_WEBHOOK_SECRET) validated via HMAC-SHA256 on the raw body, following
+// https://resend.com/docs/dashboard/webhooks/introduction#verify-the-webhook-signature.
 export async function POST(req: Request) {
   const ct = req.headers.get("content-type") ?? "";
   const body = ct.includes("application/json") ? await req.json() : null;

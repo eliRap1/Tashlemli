@@ -7,6 +7,8 @@ import { eq, sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
 
+// TODO(audit): Unauthenticated webhook — anyone can forge bounce events to stall claims.
+// Verify the Resend webhook signature (svix/HMAC) before processing, same as email-delivered.
 export async function POST(req: Request) {
   const evt = await req.json() as { type?: string; data?: { message_id?: string; reason?: string } };
   if (evt.type !== "email.bounced") return NextResponse.json({ ok: true });
