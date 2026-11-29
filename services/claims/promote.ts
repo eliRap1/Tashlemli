@@ -8,6 +8,10 @@ import { signClaimToken } from "@/lib/jwt/claim-token";
 import { AppError } from "@/lib/errors";
 import { randomUUID } from "node:crypto";
 
+// TODO(audit): promoteJobToClaim has a TOCTOU race — two concurrent requests for the
+// same jobId both see job.claimId=null and each create a separate claim. Fix by wrapping
+// the read-check-insert sequence in a Drizzle transaction and catching unique-constraint
+// violations on eligibility_jobs.claim_id (add a UNIQUE constraint in a migration).
 export async function promoteJobToClaim(jobId: string, contact: { email?: string; phone?: string }) {
   const [job] = await db.select().from(eligibilityJobs).where(eq(eligibilityJobs.id, jobId)).limit(1);
   if (!job) throw new AppError("PROMOTE_NO_JOB", "job not found", 404);
