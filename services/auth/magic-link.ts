@@ -54,6 +54,13 @@ export async function consumeMagicLink({ token }: ConsumeInput): Promise<{ userI
   }
   if (!found) throw new AppError("MAGIC_INVALID", "invalid or expired token", 401);
 
-  await db.update(magicLinkTokens).set({ consumedAt: new Date() }).where(eq(magicLinkTokens.id, found.id));
+  // Atomic consume: WHERE consumedAt IS NULL prevents double-spend under concurrent requests.
+  const consumed = await db
+    .update(magicLinkTokens)
+    .set({ consumedAt: new Date() })
+    .where(and(eq(magicLinkTokens.id, found.id), isNull(magicLinkTokens.consumedAt)))
+    .returning({ id: magicLinkTokens.id });
+  if (consumed.length === 0) throw new AppError("MAGIC_INVALID", "invalid or expired token", 401);
+
   return { userId: found.userId };
 }
