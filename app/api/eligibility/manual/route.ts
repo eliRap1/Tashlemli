@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db/client";
 import { eligibilityJobs } from "@/lib/db/schema/eligibility-jobs";
 import { eq } from "drizzle-orm";
 import { hashIp } from "@/lib/hash";
+import { rateLimit } from "@/lib/rate-limit";
 
 // IATA airline codes can include digits (U2 = easyJet, LS = Jet2, 4U = Germanwings).
 const Body = z.object({
@@ -20,16 +22,19 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "bad_body" }, { status: 400 });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "0.0.0.0";
+  const ipHash = await hashIp(ip);
+  const rl = await rateLimit(`manual:${ipHash}`, 10, 60 * 60);
+  if (!rl.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
   const [job] = await db.insert(eligibilityJobs).values({
     blobKey: "manual://no-file",
-    blobSha256: "manual-" + Math.random().toString(36).slice(2),
-    ipHash: await hashIp(ip),
+    blobSha256: "manual-" + randomBytes(16).toString("hex"),
+    ipHash,
     status: "queued",
     extracted: {
       flight_number: parsed.data.flight_number.toUpperCase().replace(/\s+/g, ""),
       departure_date: parsed.data.departure_date,
-      origin_iata: "TLV", destination_iata: "ATH",
+      origin_iata: "TLV", destination_iata: "ATH", // TODO(audit): destination hardcoded; derive from lookupFlight result instead
       passenger_name: null, booking_ref: null, airline_name: null,
       delay_minutes_from_doc: parsed.data.delay_minutes ?? null,
       incident_hint: parsed.data.cancellation ? "cancellation" : "delay",
