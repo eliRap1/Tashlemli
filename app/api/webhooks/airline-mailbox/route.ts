@@ -12,6 +12,11 @@ import { classifyReply } from "@/services/inbound/classifier";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// TODO(audit): This endpoint has no signature verification. Any caller can POST
+// here and forge airline replies, advancing claim states and writing ops-inbox
+// rows. Add Resend inbound webhook signature verification using the
+// RESEND_WEBHOOK_SECRET env var before exposing this URL to production traffic.
+// See: https://resend.com/docs/dashboard/webhooks/introduction#securing-webhooks
 export async function POST(req: Request) {
   const ct = req.headers.get("content-type") ?? "";
   const body = ct.includes("application/json") ? await req.json() : null;
