@@ -38,15 +38,22 @@ export async function GET(
         if (row) controller.enqueue(frame(row.id, row.payload));
       };
 
-      await sql.listen(`job_events:${jobId}`, onNotify);
-
-      const hb = setInterval(() => controller.enqueue(ENC.encode(`: hb\n\n`)), 25_000);
-
+      let hb: ReturnType<typeof setInterval> | undefined;
       const close = async () => {
-        clearInterval(hb);
+        if (hb !== undefined) clearInterval(hb);
         try { await sql.end(); } catch {}
         try { controller.close(); } catch {}
       };
+
+      try {
+        await sql.listen(`job_events:${jobId}`, onNotify);
+      } catch (err) {
+        await close();
+        controller.error(err);
+        return;
+      }
+
+      hb = setInterval(() => controller.enqueue(ENC.encode(`: hb\n\n`)), 25_000);
       (req as any).signal?.addEventListener?.("abort", close);
     },
   });

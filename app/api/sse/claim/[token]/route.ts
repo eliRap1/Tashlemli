@@ -35,15 +35,27 @@ export async function GET(
         controller.enqueue(frame(e.id, e));
       }
 
-      await sql.listen("claim_events", async (payload) => {
-        if (payload !== claimId) return;
-        const recent = await db.select().from(claimEvents).where(eq(claimEvents.claimId, claimId)).orderBy(asc(claimEvents.occurredAt));
-        const last = recent[recent.length - 1];
-        if (last) controller.enqueue(frame(last.id, last));
-      });
+      let hb: ReturnType<typeof setInterval> | undefined;
+      const close = async () => {
+        if (hb !== undefined) clearInterval(hb);
+        try { await sql.end(); } catch {}
+        try { controller.close(); } catch {}
+      };
 
-      const hb = setInterval(() => controller.enqueue(ENC.encode(`: hb\n\n`)), 25_000);
-      const close = async () => { clearInterval(hb); try { await sql.end(); } catch {} try { controller.close(); } catch {} };
+      try {
+        await sql.listen("claim_events", async (payload) => {
+          if (payload !== claimId) return;
+          const recent = await db.select().from(claimEvents).where(eq(claimEvents.claimId, claimId)).orderBy(asc(claimEvents.occurredAt));
+          const last = recent[recent.length - 1];
+          if (last) controller.enqueue(frame(last.id, last));
+        });
+      } catch (err) {
+        await close();
+        controller.error(err);
+        return;
+      }
+
+      hb = setInterval(() => controller.enqueue(ENC.encode(`: hb\n\n`)), 25_000);
       (req as any).signal?.addEventListener?.("abort", close);
     },
   });
