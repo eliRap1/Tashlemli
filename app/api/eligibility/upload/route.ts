@@ -39,6 +39,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ jobId: dedupe[0].id, sseUrl: `/api/eligibility/${dedupe[0].id}/sse`, deduped: true });
   }
 
+  // TODO(audit): Boarding passes are stored as public blobs. They contain PII
+  // (passenger name, flight number, seat). Switch putPublic → putPrivate with a
+  // signed-URL accessor before launch. See lib/blob/client.ts comment.
   const blobKey = `eligibility/${sha.slice(0, 2)}/${sha.slice(2, 4)}/${sha}.jpg`;
   const stored = await putPublic(blobKey, stripped, file.type.startsWith("image/") ? "image/jpeg" : file.type);
   const [job] = await db.insert(eligibilityJobs).values({
