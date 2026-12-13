@@ -6,6 +6,9 @@ import { eq, sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
 
+// TODO(audit): Missing Resend webhook signature verification. An unauthenticated
+// POST with a matching message_id could advance a claim to "airline.delivered".
+// Add RESEND_WEBHOOK_SECRET verification (same pattern as airline-mailbox).
 export async function POST(req: Request) {
   const evt = await req.json() as { type?: string; data?: { message_id?: string; tags?: any; smtp?: { remote_host?: string; remote_ip?: string } } };
   if (evt.type !== "email.delivered") return NextResponse.json({ ok: true });
