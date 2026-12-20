@@ -8,7 +8,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET;
+  // Fail closed: an unset secret must not make "Bearer undefined" a valid token.
+  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
