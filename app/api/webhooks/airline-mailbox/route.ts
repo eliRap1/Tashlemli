@@ -12,6 +12,8 @@ import { classifyReply } from "@/services/inbound/classifier";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// TODO(audit): no signature/shared-secret verification on this webhook; anyone can POST forged events.
+// Verify the Resend/Svix signature (or a shared secret) before processing.
 export async function POST(req: Request) {
   const ct = req.headers.get("content-type") ?? "";
   const body = ct.includes("application/json") ? await req.json() : null;

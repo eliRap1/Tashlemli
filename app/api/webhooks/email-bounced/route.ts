@@ -7,6 +7,8 @@ import { eq, sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
 
+// TODO(audit): no signature/shared-secret verification on this webhook; anyone can POST forged events.
+// Verify the Resend/Svix signature (or a shared secret) before processing.
 export async function POST(req: Request) {
   const evt = await req.json() as { type?: string; data?: { message_id?: string; reason?: string } };
   if (evt.type !== "email.bounced") return NextResponse.json({ ok: true });
