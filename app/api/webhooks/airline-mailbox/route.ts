@@ -12,6 +12,7 @@ import { classifyReply } from "@/services/inbound/classifier";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// TODO(audit): this webhook is unauthenticated; anyone can forge events and mutate claim state. Verify the provider signature (needs a new env secret + HMAC check).
 export async function POST(req: Request) {
   const ct = req.headers.get("content-type") ?? "";
   const body = ct.includes("application/json") ? await req.json() : null;
