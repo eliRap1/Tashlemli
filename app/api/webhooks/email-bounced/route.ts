@@ -7,6 +7,7 @@ import { eq, sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
 
+// TODO(audit): this webhook is unauthenticated; anyone can forge events and mutate claim state. Verify the provider signature (needs a new env secret + HMAC check).
 export async function POST(req: Request) {
   const evt = await req.json() as { type?: string; data?: { message_id?: string; reason?: string } };
   if (evt.type !== "email.bounced") return NextResponse.json({ ok: true });
